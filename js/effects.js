@@ -201,16 +201,24 @@
       setTimeout(() => cap.classList.remove("fallen"), 6000); // the snow piles up again
     }
 
-    document.querySelectorAll("#winter-details .price-card").forEach((card) => {
-      const cap = document.createElement("div");
-      cap.className = "snow-cap";
-      cap.setAttribute("aria-hidden", "true");
-      cap.innerHTML = CAP_SVG;
-      card.prepend(cap);
-      // Wave the mouse over it, or tap it on a phone
-      card.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") knockOff(cap); });
-      card.addEventListener("pointerdown", () => knockOff(cap));
-    });
+    // The price cards arrive a moment after the page (prices load from the server),
+    // so add the snow to each card as soon as it appears.
+    function addCaps() {
+      document.querySelectorAll("#winter-details .price-card").forEach((card) => {
+        if (card.querySelector(".snow-cap")) return;
+        const cap = document.createElement("div");
+        cap.className = "snow-cap";
+        cap.setAttribute("aria-hidden", "true");
+        cap.innerHTML = CAP_SVG;
+        card.prepend(cap);
+        // Wave the mouse over it, or tap it on a phone
+        card.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") knockOff(cap); });
+        card.addEventListener("pointerdown", () => knockOff(cap));
+      });
+    }
+    addCaps();
+    const details = document.getElementById("winter-details");
+    if (details) new MutationObserver(addCaps).observe(details, { childList: true, subtree: true });
 
     ctx.fillStyle = "#ffffff";
 
@@ -226,6 +234,15 @@
     section.addEventListener("touchend", () => (pointer.active = false), { passive: true });
 
     size();
+    // The section grows when the program details load, so the snow follows its size
+    if ("ResizeObserver" in window) {
+      let lastH = h;
+      new ResizeObserver(() => {
+        if (Math.abs(section.clientHeight - lastH) < 2) return;
+        lastH = section.clientHeight;
+        size();
+      }).observe(section);
+    }
     let resizeTimer;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
